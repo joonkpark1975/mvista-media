@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13294b">
+<meta name="robots" content="noindex,nofollow">
+<title>MVISTA 매체 검색</title>
+<link rel="icon" href="assets/mvista-logo.png">
+<link rel="stylesheet" href="css/app.css?v=20261122e">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="assets/mvista-logo.png" alt="MVISTA">
+  <div class="top-right">
+    <span id="sync" class="sync" title="마지막 동기화"></span>
+    <span id="who" class="who" hidden></span>
+    <button id="logout" class="ghost" hidden>로그아웃</button>
+  </div>
+</header>
+
+<main>
+  <!-- 로그인 -->
+  <section id="gate" class="gate" hidden>
+    <h1>매체 통합 검색</h1>
+    <p id="gate-msg">등록된 Google 계정으로 로그인하세요.</p>
+    <div id="gbtn"></div>
+    <p class="hint" id="cfg-warn" hidden>config.js 에 CLIENT_ID 와 API_URL 이 설정되어야 합니다.</p>
+  </section>
+
+  <!-- 앱 -->
+  <section id="app" hidden>
+    <div class="searchbar">
+      <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="매체명 · 지역 · 역명 · 카테고리 · 파일명  (초성 가능: ㅎㄷ)" aria-label="매체 검색">
+      <button id="clear" class="clear" aria-label="검색어 지우기" hidden>×</button>
+    </div>
+    <div id="recent" class="chips recent" aria-label="최근 검색어"></div>
+    <div id="regions" class="chips regions" aria-label="지역(상권·시/도)"></div>
+    <div id="gus" class="chips gus" aria-label="지역(시/군/구)"></div>
+    <div id="cats" class="chips cats" aria-label="카테고리"></div>
+    <div class="toolbar">
+      <span id="count" class="count"></span>
+      <span class="spacer"></span>
+      <button id="groupToggle" class="tog" aria-pressed="true">지역별 묶기</button>
+      <button id="favOnly" class="tog" aria-pressed="false">★ 즐겨찾기만</button>
+      <button id="viewToggle" class="tog" aria-label="보기 방식 전환">▦ 카드</button>
+    </div>
+    <div id="breakdown" class="breakdown" hidden></div>
+    <div id="results" class="results cards"></div>
+    <button id="more" class="more" hidden>더 보기</button>
+  </section>
+</main>
+
+<footer id="perf" class="perf"></footer>
+<div id="sheet" class="sheet" hidden><div class="sheet-bg" data-close="1"></div><div class="sheet-box" role="dialog" aria-modal="true" id="sheetBox"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="js/price.js?v=20261122e"></script>
+<script src="js/search.js?v=20261122e"></script>
+<script src="js/app.js?v=20261122e"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="window.__gsiReady&&window.__gsiReady()"></script>
+</body>
+</html>
