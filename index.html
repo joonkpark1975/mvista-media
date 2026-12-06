@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>MVISTA 매체 검색</title>
 <link rel="icon" href="assets/mvista-logo.png">
-<link rel="stylesheet" href="css/app.css?v=20261122e">
+<link rel="stylesheet" href="css/app.css?v=20261122f">
 </head>
 <body>
 <header class="top">
@@ -43,8 +43,15 @@
       <span id="count" class="count"></span>
       <span class="spacer"></span>
       <button id="groupToggle" class="tog" aria-pressed="true">지역별 묶기</button>
+      <button id="selToggle" class="tog" aria-pressed="false">☑ 여러 개 보내기</button>
       <button id="favOnly" class="tog" aria-pressed="false">★ 즐겨찾기만</button>
       <button id="viewToggle" class="tog" aria-label="보기 방식 전환">▦ 카드</button>
+    </div>
+    <div id="selbar" class="selbar" hidden>
+      <span id="selinfo"></span><span class="spacer"></span>
+      <button id="selSend" class="btn primary">선택 항목 보내기</button>
+      <button id="selClear" class="btn">해제</button>
+      <button id="selExit" class="btn">종료</button>
     </div>
     <div id="breakdown" class="breakdown" hidden></div>
     <div id="results" class="results cards"></div>
@@ -57,9 +64,9 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="js/price.js?v=20261122e"></script>
-<script src="js/search.js?v=20261122e"></script>
-<script src="js/app.js?v=20261122e"></script>
+<script src="js/price.js?v=20261122f"></script>
+<script src="js/search.js?v=20261122f"></script>
+<script src="js/app.js?v=20261122f"></script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="window.__gsiReady&&window.__gsiReady()"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   var S = window.MVSearch;
 
   var state = { token: null, tokenAt: 0, data: null, user: null, index: null, cat: '전체', sido: '전체', gu: '전체', group: true, favOnly: false,
-                view: 'cards', shown: 0, list: [], perf: {}, lastSync: null };
+                view: 'cards', selMode: false, sel: {}, shown: 0, list: [], perf: {}, lastSync: null };
   var PAGE = 36;
 
   /* ---------- 저장소 (실패해도 앱은 동작) ---------- */
@@ -189,7 +189,9 @@
     if ((m.flags || '').indexOf('매체명추정') >= 0) tags += '<span class="tag">이름 추정</span>';
     var extra = (m.files || []).length > 1 ? ' · 파일 ' + m.files.length + '개' : '';
     var fav = isFav(m.id);
-    return '<article class="card" data-id="' + esc(m.id) + '">' +
+    var pick = '';
+    if (state.selMode) pick = '<label class="pick' + (f ? '' : ' off') + '"><input type="checkbox" data-act="pick"' + (state.sel[m.id] ? ' checked' : '') + (f ? '' : ' disabled') + ' aria-label="선택"><span>' + (f ? '선택' : '제안서 없음') + '</span></label>';
+    return '<article class="card' + (state.sel[m.id] ? ' picked' : '') + '" data-id="' + esc(m.id) + '">' + pick +
       '<div class="thumb"><span>' + esc(m.cat) + '</span></div>' +
       '<div class="body">' +
         '<div class="row1"><h3 class="name">' + esc(m.name) + '</h3>' +
@@ -303,12 +305,121 @@
     var card = btn.closest('.card'), m = state.data.media.filter(function (x) { return x.id === card.getAttribute('data-id'); })[0];
     var f = primaryFile(m), act = btn.getAttribute('data-act');
     if (act === 'fav') { toggleFav(m.id); btn.setAttribute('aria-pressed', isFav(m.id)); btn.textContent = isFav(m.id) ? '★' : '☆'; if (state.favOnly) render(true); return; }
+    if (act === 'pick') {
+      if (btn.checked) state.sel[m.id] = 1; else delete state.sel[m.id];
+      card.classList.toggle('picked', !!btn.checked); updateSelBar(); return;
+    }
     if (act === 'edit') { openEdit(m); return; }
     if (!f) return;
     if (act === 'preview') window.open(f.open, '_blank', 'noopener');
     else if (act === 'download') window.open(f.dl, '_blank', 'noopener');
     else if (act === 'send') openSend(m, f);
   });
+
+  /* ---------- 여러 개 선택 → 한번에 보내기 ---------- */
+  var MB = 1024 * 1024, ATTACH_BUDGET = 20 * MB;
+  function selMedia() { return state.data.media.filter(function (m) { return state.sel[m.id]; }); }
+  function sizeTxt(n) { return n >= MB ? (n / MB).toFixed(1) + 'MB' : Math.round(n / 1024) + 'KB'; }
+  function updateSelBar() {
+    var list = selMedia(), bytes = 0, unk = 0;
+    list.forEach(function (m) { var f = primaryFile(m); if (f && f.size != null) bytes += f.size; else unk++; });
+    $('selbar').hidden = !state.selMode;
+    $('selinfo').innerHTML = '<b>' + list.length + '개</b> 선택' + (list.length ? ' · 파일 합계 약 ' + sizeTxt(bytes) + (bytes > ATTACH_BUDGET ? ' (20MB 초과분은 링크로 안내)' : '') + (unk ? ' · 용량 미상 ' + unk + '개' : '') : '');
+    $('selSend').disabled = !list.length; $('selClear').disabled = !list.length;
+    $('selToggle').setAttribute('aria-pressed', state.selMode);
+  }
+  function setSelMode(on) { state.selMode = on; if (!on) state.sel = {}; updateSelBar(); render(false); }
+  $('selToggle').addEventListener('click', function () { setSelMode(!state.selMode); });
+  $('selExit').addEventListener('click', function () { setSelMode(false); });
+  $('selClear').addEventListener('click', function () { state.sel = {}; updateSelBar(); render(false); });
+  $('selSend').addEventListener('click', function () { openBulk(); });
+
+  function linkList(list) { return list.map(function (m) { var f = primaryFile(m); return m.name + '\n' + (f ? f.open : ''); }).join('\n\n'); }
+
+  function openBulk() {
+    var list = selMedia(); if (!list.length) return;
+    var names = list.map(function (m) { return esc(m.name); });
+    openSheet(
+      '<h2>한번에 보내기</h2><p class="sub2">' + list.length + '개 선택</p>' +
+      '<div class="sendopts">' +
+        '<button class="btn big" data-bulk="mail">✉️ 이메일 (파일 첨부)</button>' +
+        '<button class="btn big" data-bulk="카카오톡">🟨 카카오톡 (링크 목록)</button>' +
+        '<button class="btn big" data-bulk="메시지">💬 문자 (링크 목록)</button>' +
+        '<button class="btn big" data-bulk="링크공유">🔗 링크 목록 복사/공유</button>' +
+      '</div>' +
+      '<details class="items"><summary>선택한 매체 보기</summary><ol>' + names.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ol></details>' +
+      '<p class="note">파일 첨부는 <b>이메일</b>만 가능합니다. 카카오톡·문자는 링크 목록만 보냅니다(링크는 Drive 접근 권한이 있는 계정에서만 열립니다).</p>' +
+      '<button class="btn" data-close="1">닫기</button>');
+    $('sheetBox').onclick = function (e) {
+      var b = e.target.closest('[data-bulk]'); if (!b) return;
+      var k = b.getAttribute('data-bulk');
+      if (k === 'mail') openBulkMail(list); else bulkLinks(k, list);
+    };
+  }
+
+  function bulkLinks(method, list) {
+    var text = '[(주)엠비스타] 제안서 ' + list.length + '건\n\n' + linkList(list);
+    var mobile = /Android|iPhone|iPad/i.test(navigator.userAgent), ios = /iPhone|iPad/i.test(navigator.userAgent);
+    var copy = function (msg) { if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(msg); }, function () { toast('복사하지 못했습니다.'); }); else toast('복사하지 못했습니다.'); };
+    if (method === '카카오톡') { if (navigator.share && mobile) navigator.share({ title: '제안서 ' + list.length + '건', text: text }).catch(function () {}); else copy('내용을 복사했습니다. 카카오톡 대화창에 붙여넣기 하세요.'); }
+    else if (method === '메시지') { if (mobile) window.location.href = 'sms:' + (ios ? '&' : '?') + 'body=' + encodeURIComponent(text); else copy('PC에서는 문자 앱을 열 수 없어 내용을 복사했습니다.'); }
+    else { if (navigator.share) navigator.share({ title: '제안서 ' + list.length + '건', text: text }).catch(function () {}); else copy('링크 목록을 복사했습니다.'); }
+    api('logSend', { ids: list.map(function (m) { return m.id; }), method: method }).catch(function () {});
+    closeSheet();
+  }
+
+  function openBulkMail(list) {
+    var bytes = 0, attach = 0, link = 0, over = [];
+    list.forEach(function (m) {
+      var f = primaryFile(m), sz = f && f.size != null ? f.size : 0;
+      if (bytes + sz > ATTACH_BUDGET) { link++; over.push(m.name); } else { bytes += sz; attach++; }
+    });
+    var rc = store.get('mv_rcpt', []);
+    var body = '안녕하세요, (주)엠비스타입니다.\n요청하신 제안서를 보내드립니다.\n\n' + list.map(function (m) { return '- ' + m.name; }).join('\n') + '\n\n감사합니다.';
+    openSheet(
+      '<h2>이메일로 보내기</h2><p class="sub2">제안서 ' + list.length + '개 · 첨부 약 ' + sizeTxt(bytes) + '</p>' +
+      (link ? '<div class="emsg warn">첨부 한도(20MB)를 넘는 <b>' + link + '개</b>는 파일 대신 링크로 안내됩니다.</div>' : '') +
+      '<label class="lbl" for="m-to">받는 사람 (여러 명은 쉼표로 구분, 최대 10명)</label>' +
+      '<input id="m-to" type="email" multiple inputmode="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com">' +
+      '<div id="m-rc" class="cands">' + rc.map(function (x) { return '<button type="button" class="chip" data-rc="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
+      '<label class="lbl" for="m-sub">제목</label>' +
+      '<input id="m-sub" value="' + esc('[(주)엠비스타] 제안서 ' + list.length + '건') + '">' +
+      '<label class="lbl" for="m-body">본문</label>' +
+      '<textarea id="m-body" rows="8">' + esc(body) + '</textarea>' +
+      '<label class="chk"><input type="checkbox" id="m-cc" checked> 나에게도 참조로 보내기</label>' +
+      '<p class="note">보내는 사람은 회사 계정으로 표시되고, 답장은 내 이메일로 옵니다. 발송하면 취소할 수 없습니다.</p>' +
+      '<div id="e-msg" class="emsg" hidden></div>' +
+      '<div class="two"><button class="btn" data-close="1">취소</button><button class="btn primary" id="m-send">발송</button></div>');
+    var el = function (i) { return document.getElementById(i); }, reqId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    $('sheetBox').onclick = null;
+    el('m-rc').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rc]'); if (!b) return; var v = el('m-to').value.trim();
+      el('m-to').value = v ? v.replace(/[,\s]+$/, '') + ', ' + b.getAttribute('data-rc') : b.getAttribute('data-rc');
+    });
+    el('m-send').addEventListener('click', function () {
+      var to = el('m-to').value.split(/[,;\s]+/).map(function (x) { return x.trim(); }).filter(Boolean), msg = el('e-msg');
+      var bad = to.filter(function (x) { return !/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(x); });
+      msg.hidden = false; msg.className = 'emsg';
+      if (!to.length) { msg.textContent = '받는 사람 이메일을 입력해 주세요.'; return; }
+      if (bad.length) { msg.textContent = '이메일 형식을 확인해 주세요: ' + bad[0]; return; }
+      if (to.length > 10) { msg.textContent = '받는 사람은 최대 10명입니다.'; return; }
+      if (!window.confirm(to.join(', ') + '\n\n위 ' + to.length + '명에게 제안서 ' + list.length + '개를 발송할까요?\n(발송 후에는 취소할 수 없습니다)')) { msg.hidden = true; return; }
+      var btn = el('m-send'); btn.disabled = true; btn.textContent = '발송 중… (최대 1분)'; msg.hidden = true;
+      api('sendProposals', { ids: list.map(function (m) { return m.id; }), to: to, subject: el('m-sub').value, body: el('m-body').value, ccMe: el('m-cc').checked, requestId: reqId }).then(function (r) {
+        if (r.ok) {
+          store.set('mv_rcpt', to.concat(rc).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 8));
+          closeSheet(); setSelMode(false);
+          toast('발송했습니다. (첨부 ' + r.attached + '개' + (r.linked ? ', 링크 ' + r.linked + '개' : '') + (r.skipped && r.skipped.length ? ', 제안서 없는 ' + r.skipped.length + '개 제외' : '') + ')');
+          return;
+        }
+        btn.disabled = false; btn.textContent = '발송'; msg.hidden = false;
+        var t = { FORBIDDEN: '발송 권한이 없습니다.', BAD_RECIPIENT: '받는 사람 이메일을 확인해 주세요.', BAD_INPUT: '입력값을 확인해 주세요.', QUOTA: '오늘 메일 발송 한도를 넘었습니다. 내일 다시 시도해 주세요.',
+          BUSY: '다른 발송이 진행 중입니다. 잠시 후 다시 시도해 주세요.', NO_FILES: '보낼 수 있는 제안서 파일이 없습니다.', FETCH_FAILED: '일부 파일을 읽지 못해 발송하지 않았습니다: ' + (r.failed || []).join(', '),
+          AUTH_FAILED: '로그인이 만료되었습니다. 새로고침 후 다시 로그인하세요.' }[r.error] || '발송하지 못했습니다.';
+        msg.textContent = t;
+      }).catch(function () { btn.disabled = false; btn.textContent = '발송'; msg.hidden = false; msg.textContent = '네트워크 오류 — 발송 여부를 확인할 수 없습니다. 받는 사람에게 도착했는지 확인한 뒤, 재시도하면 중복 발송은 방지됩니다.'; });
+    });
+  }
 
   /* ---------- 하단 시트 (수정 / 보내기) ---------- */
   function openSheet(html) { $('sheetBox').innerHTML = html; $('sheet').hidden = false; document.body.style.overflow = 'hidden'; }

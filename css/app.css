@@ -124,3 +124,20 @@ main{max-width:1080px;margin:0 auto;padding:0 16px 96px}
 .sheet-box .btn.big{min-height:52px;font-size:16px;text-align:left;padding:0 16px}
 .sheet-box .note{font-size:12px;color:var(--muted);margin:12px 0}
 .sheet-box>.btn[data-close]{width:100%}
+
+/* 여러 개 선택 */
+.selbar{position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:15;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;margin:6px 0;background:var(--navy);color:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(19,41,75,.3)}
+.selbar[hidden]{display:none}
+.selbar .btn{min-height:38px;padding:0 12px;font-size:14px;width:auto}
+.selbar .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.selbar .spacer{flex:1 1 auto}
+.pick{position:absolute;top:8px;left:8px;z-index:2;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--navy);border-radius:999px;padding:4px 12px 4px 8px;font-size:14px;font-weight:600;color:var(--navy)}
+.pick input{width:22px;height:22px;accent-color:var(--navy)}
+.pick.off{border-color:var(--line);color:var(--muted)}
+.card{position:relative}
+.card.picked{outline:3px solid var(--orange)}
+.sheet-box .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
+.sheet-box .chk input{width:20px;height:20px}
+.sheet-box .emsg.warn{background:#fff4e5;color:#8a4b00;margin:0 0 6px}
+.sheet-box .items{margin:12px 0;font-size:14px}
+.sheet-box .items ol{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
