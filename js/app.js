@@ -185,6 +185,13 @@
       prices += '<div class="pr cost"><span>매체 입금가</span>' + (m.cost != null ? '<b>' + won(m.cost) + '</b>' : '<b class="na">미등록</b>') + '</div>';
       prices += '<div class="pr cost"><span>수수료</span>' + (m.fee != null ? '<b>' + won(m.fee) + ' (' + m.feeRate + '%)</b>' : '<b class="na">—</b>') + '</div>';
     }
+    var partner = '';
+    if (canCost && m.partner && (m.partner.name || m.partner.phone)) {
+      var tel = String(m.partner.phone || '').match(/[0-9][0-9-]{6,}/);
+      partner = '<div class="partner"><span>매체사</span><span class="ptxt">' + esc(m.partner.name || '') +
+        (m.partner.rep ? ' · 대표 ' + esc(m.partner.rep) : '') +
+        (m.partner.phone ? ' · ' + (tel ? '<a href="tel:' + esc(tel[0].replace(/-/g, '')) + '">' + esc(m.partner.phone) + '</a>' : esc(m.partner.phone)) : '') + '</span></div>';
+    }
     var tags = '';
     if ((m.flags || '').indexOf('매체명추정') >= 0) tags += '<span class="tag">이름 추정</span>';
     var extra = (m.files || []).length > 1 ? ' · 파일 ' + m.files.length + '개' : '';
@@ -197,7 +204,7 @@
         '<div class="row1"><h3 class="name">' + esc(m.name) + '</h3>' +
           '<button class="fav" data-act="fav" aria-pressed="' + fav + '" aria-label="즐겨찾기">' + (fav ? '★' : '☆') + '</button></div>' +
         '<div class="meta">' + esc(m.cat) + (m.region ? ' · ' + esc(m.region) + (m.regionStatus === '추정' ? '(추정)' : '') : '') + (m.sido === '서울' && m.area ? ' · ' + esc(m.area) : '') + (m.addr ? ' · ' + esc(m.addr.length > 60 ? m.addr.slice(0, 60) + '…' : m.addr) : '') + '</div>' +
-        '<div class="prices">' + prices + '</div>' +
+        '<div class="prices">' + prices + '</div>' + partner +
         '<div class="sub"><span>가격 수정일 ' + (m.priceDate || '—') + '</span>' + tags + '<span>' + esc(f ? (f.ver + ' ' + f.mod + extra) : '제안서 없음') + '</span></div>' +
         '<div class="actions">' +
           '<button class="btn primary" data-act="preview"' + (f ? '' : ' disabled') + '>미리보기</button>' +
