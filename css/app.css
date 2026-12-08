@@ -81,6 +81,9 @@ main{max-width:1080px;margin:0 auto;padding:0 16px 96px}
 .btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .btn:active{transform:scale(.98)}
+.actions .btn.wide{grid-column:1/-1}
+.sheet-box .linkbtn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.sheet-box .btn.primary.linkbtn{color:#fff}
 
 /* 리스트 보기 */
 .results.list .card{flex-direction:row;margin-bottom:8px;align-items:stretch}

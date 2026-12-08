@@ -172,6 +172,27 @@
     return f[0] || (m.files || [])[0] || null;
   }
 
+  /** PPT 대표 파일의 Google 슬라이드 편집 주소. 열면 같은 Drive 파일에 저장된다. PPT 가 아니면 '' */
+  function pptEditUrl(f) {
+    if (!f || !/\.pptx?$/i.test(String(f.name || '').trim())) return '';
+    var id = String(f.open || '').match(/\/d\/([\w-]+)/);
+    if (!id) return '';
+    var email = state.user && state.user.email;
+    return 'https://docs.google.com/presentation/d/' + id[1] + '/edit' + (email ? '?authuser=' + encodeURIComponent(email) : '');
+  }
+
+  function openPptEdit(m, f) {
+    var url = pptEditUrl(f);
+    if (!url || !state.user || !state.user.canEdit) { toast('수정할 수 없는 파일입니다.'); return; }
+    openSheet(
+      '<h2>제안서(PPT) 수정</h2><p class="sub2">' + esc(f.name) + '</p>' +
+      '<p class="note">Google 슬라이드에서 열립니다. <b>저장 버튼 없이, 고치는 즉시 원본에 저장</b>됩니다.</p>' +
+      '<p class="note">카드의 가격은 자동으로 바뀌지 않습니다. 카드의 <b>수정</b> 버튼에서도 고쳐 주세요.</p>' +
+      '<a class="btn big primary linkbtn" href="' + esc(url) + '" target="_blank" rel="noopener">PPT 열기</a>' +
+      '<button class="btn" data-close="1">닫기</button>');
+    $('sheetBox').onclick = null;
+  }
+
   function cardHtml(m) {
     var f = primaryFile(m), canCost = state.user && state.user.canSeeCost;
     var prices = '';
@@ -213,6 +234,7 @@
           '<button class="btn" data-act="download"' + (f ? '' : ' disabled') + '>다운로드</button>' +
           '<button class="btn" data-act="send"' + (f ? '' : ' disabled') + '>보내기</button>' +
           '<button class="btn" data-act="edit">수정</button>' +
+          (state.user && state.user.canEdit && pptEditUrl(f) ? '<button class="btn wide" data-act="ppt">📝 제안서(PPT) 열어서 수정</button>' : '') +
         '</div>' +
       '</div></article>';
   }
@@ -323,6 +345,7 @@
     if (act === 'preview') window.open(f.open, '_blank', 'noopener');
     else if (act === 'download') window.open(f.dl, '_blank', 'noopener');
     else if (act === 'send') openSend(m, f);
+    else if (act === 'ppt') openPptEdit(m, f);
   });
 
   /* ---------- 여러 개 선택 → 한번에 보내기 ---------- */
