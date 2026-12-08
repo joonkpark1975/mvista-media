@@ -185,6 +185,8 @@
       prices += '<div class="pr cost"><span>매체 입금가</span>' + (m.cost != null ? '<b>' + won(m.cost) + '</b>' : '<b class="na">미등록</b>') + '</div>';
       prices += '<div class="pr cost"><span>수수료</span>' + (m.fee != null ? '<b>' + won(m.fee) + ' (' + m.feeRate + '%)</b>' : '<b class="na">—</b>') + '</div>';
     }
+    var memo = String(m.note || '').trim();
+    prices += '<div class="pr memo"><span>비고</span>' + (memo ? '<span class="memotxt">' + esc(memo) + '</span>' : '<b class="na">—</b>') + '</div>';
     var partner = '';
     if (canCost && m.partner && (m.partner.name || m.partner.phone)) {
       var tel = String(m.partner.phone || '').match(/[0-9][0-9-]{6,}/);
@@ -485,7 +487,7 @@
     if (!state.user || !state.user.canEdit) { toast('수정 권한이 없습니다.'); return; }
     var canCost = state.user.canSeeCost, P = window.MVPrice;
     openSheet(
-      '<h2>가격 수정</h2><p class="sub2">' + esc(m.name) + '</p>' +
+      '<h2>가격·비고 수정</h2><p class="sub2">' + esc(m.name) + '</p>' +
       '<label class="lbl" for="e-raw">광고 판매가 (원문 — 카드에 그대로 표시)</label>' +
       '<textarea id="e-raw" rows="4" placeholder="예) LED 7,000,000원 (1구좌, 1개월)">' + esc(m.priceRaw || '') + '</textarea>' +
       '<label class="lbl" for="e-price">대표 금액 (숫자 — 정렬·계산용)</label>' +
@@ -496,6 +498,8 @@
       (canCost ? '<label class="lbl" for="e-cost">매체 입금가 (숫자 · 입금가 열람 권한자만)</label>' +
         '<input id="e-cost" inputmode="numeric" autocomplete="off" placeholder="비워 두면 미등록" value="' + (m.cost != null ? m.cost : '') + '">' +
         '<div id="e-fee" class="cands"></div>' : '') +
+      '<label class="lbl" for="e-note">비고 (특이사항 — 로그인한 직원 모두에게 보임)</label>' +
+      '<textarea id="e-note" rows="3" maxlength="1000" placeholder="예) 12월까지 구좌 마감, 의료광고 불가">' + esc(m.note || '') + '</textarea>' +
       '<label class="lbl" for="e-reason">변경 사유 (선택)</label>' +
       '<input id="e-reason" autocomplete="off" placeholder="예) 2027년 단가 인상">' +
       '<div id="e-msg" class="emsg" hidden></div>' +
@@ -530,7 +534,7 @@
     var btn = el('e-save'), msg = el('e-msg');
     var p = digits(el('e-price').value), payload = {
       id: m.id, baseRev: m.rev || '', priceRaw: el('e-raw').value, price: p === '' ? null : Number(p),
-      makeRaw: el('e-make').value, reason: el('e-reason').value
+      makeRaw: el('e-make').value, note: el('e-note').value, reason: el('e-reason').value
     };
     if (canCost) { var c = digits(el('e-cost').value); payload.cost = c === '' ? null : Number(c); }
     btn.disabled = true; btn.textContent = '저장 중…'; msg.hidden = true;
