@@ -82,6 +82,8 @@ main{max-width:1080px;margin:0 auto;padding:0 16px 96px}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .btn:active{transform:scale(.98)}
 .actions .btn.wide{grid-column:1/-1}
+.toplogin[hidden]{display:none}
+.sync.old{color:#ffb169;opacity:1}
 .sheet-box .linkbtn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 .sheet-box .btn.primary.linkbtn{color:#fff}
 

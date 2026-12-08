@@ -57,10 +57,15 @@
     render(true);
     if (!fromCache) { state.lastSync = new Date(); $('sync').textContent = '동기화 ' + hhmm(state.lastSync); }
     else $('sync').textContent = '저장된 데이터';
+    setStale(fromCache);
     perf();
   }
 
+  /** 저장된(예전) 데이터를 보는 동안에는 상단의 로그아웃 자리에 로그인 버튼을 보여 준다. */
+  function setStale(on) { $('gbtn2').hidden = !on; $('logout').hidden = on; $('sync').classList.toggle('old', on); }
+
   function showGate(msg) {
+    $('gbtn2').hidden = true; $('sync').textContent = '';
     $('app').hidden = true; $('gate').hidden = false; $('who').hidden = true; $('logout').hidden = true;
     $('gate-msg').textContent = msg || '등록된 Google 계정으로 로그인하세요.';
   }
@@ -84,6 +89,7 @@
   function poll() {
     if (document.hidden || !state.data) return;
     if (!state.token || Date.now() - state.tokenAt > 50 * 60 * 1000) {            // 토큰 만료 임박 → 조용히 재발급
+      setStale(true);
       if (window.google && google.accounts) google.accounts.id.prompt();
       return;
     }
@@ -101,6 +107,7 @@
     if (!(window.google && google.accounts && google.accounts.id)) return;
     google.accounts.id.initialize({ client_id: CFG.CLIENT_ID, callback: onCred, auto_select: true, cancel_on_tap_outside: false });
     google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ko' });
+    google.accounts.id.renderButton($('gbtn2'), { theme: 'outline', size: 'medium', text: 'signin', locale: 'ko' });
     google.accounts.id.prompt();
   }
   window.__gsiReady = initGoogle;
