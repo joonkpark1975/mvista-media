@@ -10,7 +10,7 @@
     '#pb .w{max-width:900px;margin:0 auto;padding:12px}#pb section{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px}#pb input{width:100%;border:1px solid #dfe4ee;border-radius:10px;padding:10px;font-size:16px;margin-top:6px}' +
     '#pb .r{padding:10px 4px;border-bottom:1px solid #eee;cursor:pointer}#pb .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:10px 0}' +
     '#pb figure{margin:0;border:3px solid #dfe4ee;border-radius:8px;cursor:pointer;text-align:center;font-size:13px}#pb figure.on{border-color:#f47b20;background:#fff4ea}#pb img{width:100%;display:block}' +
-    '#pb .it{border:1px solid #dfe4ee;border-radius:10px;padding:10px;margin-top:8px}#pb .btn{padding:0 16px;width:auto}#pb small{color:#6b778c}';
+    '#pb a.btn{display:inline-block;text-decoration:none;line-height:40px;margin-right:6px}#pb .it{border:1px solid #dfe4ee;border-radius:10px;padding:10px;margin-top:8px}#pb .btn{padding:0 16px;width:auto}#pb small{color:#6b778c}';
   document.head.appendChild(css);
 
   function el(tag, text, cls) { var e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
@@ -97,11 +97,30 @@
     }).catch(function () { b.disabled = false; A.toast('연결에 실패했습니다.'); });
   }
 
+  /* 예전 요청을 작성 화면으로 다시 불러온다. 다시 요청하면 새 파일이 생기고 이전 파일은 그대로 남는다. */
+  function reload(x) {
+    if (basket.length && !window.confirm('지금 담아 둔 매체를 지우고 불러올까요?')) return;
+    var media = A.state.data.media;
+    basket = x.items.map(function (it) {
+      var m = media.filter(function (y) { return y.id === it.mediaId; })[0];
+      return { mediaId: it.mediaId, name: m ? m.name : it.mediaId, pages: it.pages, orig: it.orig || '', offer: it.offer || '', note: it.note || '' };
+    });
+    q('pbt').value = x.title; q('pby').value = x.year; draw();
+    q('pbb').scrollIntoView({ behavior: 'smooth' });
+    A.toast('불러왔습니다. 고친 뒤 작성 요청을 누르세요.');
+  }
+
   function status() {
     A.api('propList').then(function (r) {
       if (!box) return; var l = q('pbl'); l.textContent = '';
       if (!r.ok || !r.list.length) { l.appendChild(el('small', r.ok ? '요청이 없습니다.' : '불러오지 못했습니다.')); return; }
-      r.list.forEach(function (x) { l.appendChild(el('div', x.state + ' · ' + x.title + (x.file ? ' · ' + x.file : '') + (x.error ? ' · ' + x.error : ''), 'r')); });
+      r.list.forEach(function (x) {
+        var d = el('div', undefined, 'it');
+        d.appendChild(el('div', x.state + ' · ' + x.title + (x.file ? ' · ' + x.file : '') + (x.error ? ' · ' + x.error : '')));
+        if (x.url) { var a = el('a', '열어보기', 'btn primary'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(a); }
+        if (x.items && x.items.length && (x.state === '완료' || x.state === '실패')) d.appendChild(btn('수정해서 다시 만들기', function () { reload(x); }));
+        l.appendChild(d);
+      });
     }).catch(function () {});
   }
 
