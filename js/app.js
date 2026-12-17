@@ -30,6 +30,9 @@
       body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
 
+  /* 제안서 작성 화면(builder.js)에서 쓰는 것. CFG.BUILDER 가 켜진 설정에서만 버튼이 보인다. */
+  window.MVAPP = { api: api, state: state, esc: esc, toast: toast, enabled: !!CFG.BUILDER };
+
   /* ---------- 데이터 적용 ---------- */
   function setData(res, fromCache) {
     state.data = res; state.user = res.user;
@@ -52,6 +55,7 @@
     state.sidos = seoulList.concat(others, tail.filter(function (k) { return sc[k]; }));
     if (state.sido !== '전체' && !sc[state.sido]) { state.sido = '전체'; state.gu = '전체'; }
     renderCats(); renderRegions();
+    $('propBtn').hidden = !(CFG.BUILDER && res.user.canEdit);
     $('gate').hidden = true; $('app').hidden = false;
     $('who').hidden = false; $('who').textContent = res.user.name; $('logout').hidden = false;
     render(true);
