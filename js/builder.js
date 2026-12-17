@@ -24,18 +24,24 @@
       '<section><b>① 매체 검색</b><input id="pbq" type="search" placeholder="매체명 · 지역 · 초성"><div id="pbr"></div></section>' +
       '<section><b>② 장 선택</b> <span id="pbn"></span><div id="pbg" class="g"></div><span id="pba"></span><p id="pbh" style="color:#b4540a"></p></section>' +
       '<section><b>③ 가격 포트폴리오</b><div id="pbb"></div></section>' +
-      '<section><b>④ 작성 요청</b><input id="pbt" placeholder="광고주 이름" maxlength="60"><input id="pby" inputmode="numeric" maxlength="4"><p id="pbs"></p></section>' +
+      '<section><b>④ 작성 요청</b><input id="pbt" placeholder="광고주 이름" maxlength="60"><input id="pby" inputmode="numeric" maxlength="4"><input id="pbf" placeholder="파일 제목 앞부분 (비우면 광고주 이름)" maxlength="60"><small id="pbfv"></small><p id="pbs"></p></section>' +
       '<section><b>진행 상황</b><div id="pbl"><small>불러오는 중…</small></div></section></div>';
     box.querySelector('header').appendChild(btn('닫기', close));
     document.body.appendChild(box); document.body.style.overflow = 'hidden';
     q('pby').value = String(new Date().getFullYear() + 1);
     q('pbq').oninput = results;
+    q('pbf').oninput = q('pbt').oninput = preview; preview();
     q('pba').appendChild(btn('선택한 장 추가', add));
     q('pbs').appendChild(btn('제안서 작성 요청', send, true));
     if (CFG.WORKER_TOKEN && A.state.user.role === 'admin') A.api('workerRegister', { token: CFG.WORKER_TOKEN }).then(function (r) { if (r.ok) A.toast('이 맥북이 연결됐습니다'); });
     draw(); status(); timer = setInterval(status, 20000);
   }
   function close() { clearInterval(timer); box.remove(); box = null; cur = null; document.body.style.overflow = ''; }
+
+  function preview() {
+    var f = (q('pbf').value.trim() || q('pbt').value.trim()).replace(/[\\\/:*?"<>|]/g, ' ').trim().replace(/\s+/g, '_');
+    q('pbfv').textContent = '저장 파일 이름: ' + (f || '○○○') + '_매체제안서_엠비스타_v2.pptx';
+  }
 
   function results() {
     var text = q('pbq').value.trim(), out = q('pbr'), data = A.state.data.media;
@@ -90,10 +96,10 @@
     var title = q('pbt').value.trim();
     if (!title || !basket.length) { A.toast('광고주 이름과 매체를 확인하세요'); return; }
     var b = q('pbs').querySelector('button'); b.disabled = true;
-    A.api('propRequest', { title: title, year: q('pby').value, items: basket }).then(function (r) {
+    A.api('propRequest', { title: title, fileName: q('pbf').value.trim(), year: q('pby').value, items: basket }).then(function (r) {
       if (!box) return; b.disabled = false;
       if (!r.ok) { A.toast('요청하지 못했습니다 (' + r.error + ')'); return; }
-      basket = []; q('pbt').value = ''; draw(); A.toast('요청했습니다. 맥북이 켜져 있으면 곧 만들어집니다.'); status();
+      basket = []; q('pbt').value = ''; q('pbf').value = ''; preview(); draw(); A.toast('요청했습니다. 맥북이 켜져 있으면 곧 만들어집니다.'); status();
     }).catch(function () { b.disabled = false; A.toast('연결에 실패했습니다.'); });
   }
 
@@ -105,7 +111,7 @@
       var m = media.filter(function (y) { return y.id === it.mediaId; })[0];
       return { mediaId: it.mediaId, name: m ? m.name : it.mediaId, pages: it.pages, orig: it.orig || '', offer: it.offer || '', note: it.note || '' };
     });
-    q('pbt').value = x.title; q('pby').value = x.year; draw();
+    q('pbt').value = x.title; q('pby').value = x.year; q('pbf').value = x.fileName || ''; preview(); draw();
     q('pbb').scrollIntoView({ behavior: 'smooth' });
     A.toast('불러왔습니다. 고친 뒤 작성 요청을 누르세요.');
   }
