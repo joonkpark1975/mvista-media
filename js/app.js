@@ -31,7 +31,8 @@
   }
 
   /* 제안서 작성 화면(builder.js)에서 쓰는 것. CFG.BUILDER 가 켜진 설정에서만 버튼이 보인다. */
-  window.MVAPP = { api: api, state: state, esc: esc, toast: toast, enabled: !!CFG.BUILDER };
+  window.MVAPP = { api: api, state: state, esc: esc, toast: toast, enabled: !!CFG.BUILDER,
+    reload: function () { return load(); }, openSend: function (m, f) { openSend(m, f); } };
 
   /* ---------- 데이터 적용 ---------- */
   function setData(res, fromCache) {
@@ -512,7 +513,7 @@
       if (navigator.share) navigator.share(data).catch(function () {});
       else copy('링크를 복사했습니다. (권한 있는 계정에서만 열립니다)');
     }
-    api('logSend', { id: m.id, method: method, fileId: f.id }).catch(function () {});
+    if (/^M\d{1,8}$/.test(String(m.id || ''))) api('logSend', { id: m.id, method: method, fileId: f.id }).catch(function () {});   // 앱 카드로 등록 전의 완성 파일은 기록 생략
     closeSheet();
   }
 

@@ -116,6 +116,23 @@
     A.toast('불러왔습니다. 고친 뒤 작성 요청을 누르세요.');
   }
 
+  /* 완성된 파일을 이메일·카카오톡·문자·링크로 보낸다. 앱 카드로 등록돼 있으면 그 카드로, 아직이면 열어보기와 같은 Drive 주소로 바로 보낸다. */
+  function findDone(x) {
+    var name = String(x.file).normalize('NFC');
+    var media = A.state.data.media;
+    for (var i = 0; i < media.length; i++) {
+      var fs = media[i].files || [];
+      for (var k = 0; k < fs.length; k++) if (String(fs[k].name || '').normalize('NFC') === name) return { m: media[i], f: fs[k] };
+    }
+    return null;
+  }
+  function sendDone(x) {
+    var hit = findDone(x);
+    if (hit) { A.openSend(hit.m, hit.f); return; }
+    if (!x.url) { A.toast('파일 주소를 찾지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); return; }
+    A.openSend({ id: '', name: x.title + ' 매체' }, { id: '', open: x.url });
+  }
+
   function status() {
     A.api('propList').then(function (r) {
       if (!box) return; var l = q('pbl'); l.textContent = '';
@@ -125,6 +142,7 @@
         d.appendChild(el('div', x.state + ' · ' + x.title + (x.file ? ' · ' + x.file : '') + (x.error ? ' · ' + x.error : '')));
         if (x.url) { var a = el('a', '열어보기', 'btn primary'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(a); }
         if (x.items && x.items.length && (x.state === '완료' || x.state === '실패')) d.appendChild(btn('수정해서 다시 만들기', function () { reload(x); }));
+        if (x.state === '완료' && x.file) d.appendChild(btn('보내기', function () { sendDone(x); }));
         l.appendChild(d);
       });
     }).catch(function () {});
